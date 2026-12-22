@@ -51,7 +51,7 @@
   const tap = { up: 'Space', duck: 'KeyC', lamp: 'KeyF' };
   const down = (e) => {
     if (!T.on) return; e.preventDefault(); const g = G.game, b = e.target.closest('.tb'), k = b && b.dataset.k; try { el.setPointerCapture(e.pointerId); } catch (_) { }
-    if (k === 'pause') { g.pause(); return; } const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, k, b, look: true };
+    if (k === 'pause') { g.pause(); return; } const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, k, b, look: true, t: e.timeStamp };
     if (b) { b.classList.add('dn'); buzz(8); if (tap[k]) g.press(tap[k]); else if (k === 'flash') g.keys.add('KeyG'); else if (k === 'use' && T.use) g.press(T.use); }
     else if (g.pl.brg.on) { p.look = false; const r = e.clientX > innerWidth / 2; g.press(r ? 'KeyD' : 'KeyA'); const q = r ? $('#brR') : $('#brL'); q.classList.remove('hit'); void q.offsetWidth; q.classList.add('hit'); }
     else if (!T.stick && !g.pl.hide && e.clientX < innerWidth * 0.44 && e.clientY > innerHeight * 0.25) { p.look = false; p.st = true; T.stick = p; const c = T.home || (T.home = homeOf()); stk.style.transform = `translate(${p.x - c.x}px,${p.y - c.y}px)`; stk.classList.add('on'); }
@@ -60,7 +60,8 @@
   const homeOf = () => { const t = stk.style.transform; stk.style.transform = 'none'; const r = stk.getBoundingClientRect(); stk.style.transform = t; return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
   const move = (e) => {
     const p = T.ptr.get(e.pointerId); if (!p) return; e.preventDefault(); const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (p.st) { moveStick(p); return; } if (!p.look) return;
-    const g = G.game, s = 0.0052 * G.opt.sens; g.mx += clamp(dx, -120, 120) * s; g.my += clamp(dy, -120, 120) * s * 0.85 * (G.opt.inv ? -1 : 1);
+    // devagar mira fino, arrastão rápido vira o corpo. A tela menor compensa o dedo mais curto
+    const g = G.game, ms = clamp(e.timeStamp - p.t, 4, 120), v = Math.hypot(dx, dy) / ms; p.t = e.timeStamp; p.v = (p.v || 0) * 0.4 + v * 0.6; const s = 0.013 * G.opt.tsens * G.lerp(0.75, 2, clamp((p.v - 0.12) / 1.1)) * clamp(390 / Math.min(innerWidth, innerHeight), 0.6, 1.2); g.mx += dx * s; g.my += dy * s * 0.7 * (G.opt.inv ? -1 : 1);
   };
   const up = (e) => {
     const p = T.ptr.get(e.pointerId); if (!p) return; T.ptr.delete(e.pointerId); if (p.b) { p.b.classList.remove('dn'); if (p.k === 'flash') G.game.keys.delete('KeyG'); }
