@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>QUITINA</title>
+<meta name="claude:search" content="Jogo de terror 3D em primeira pessoa feito em HTML, CSS e JavaScript. O jogador acorda num laboratório destruído, procura três fusíveis, religa o gerador e foge pelo elevador. Uma criatura de seis braços anda pelo chão, paredes e teto e prega peças. Quatro dificuldades mudam os itens e a inteligência do monstro.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="c" tabindex="-1" aria-label="Jogo"></canvas>
+
+<div id="hud" hidden>
+  <div id="fw" hidden></div>
+  <div id="dot"></div>
+  <div id="fc" hidden></div>
+  <canvas id="breath" hidden></canvas>
+  <div id="prompt" hidden></div>
+  <div id="abafado" hidden><i></i></div>
+  <div id="hint" hidden></div>
+  <div id="say" hidden></div>
+  <div id="goal"><span id="goalT"></span><b id="goalC" hidden></b></div>
+  <div id="fus" aria-label="Fusíveis"></div>
+  <div id="vit"><div id="stam"><i></i></div><canvas id="som" aria-label="Barulho que você está fazendo"></canvas></div>
+  <div id="kit">
+    <div class="it" id="ener"><kbd>T</kbd><svg viewBox="0 0 32 24"><path d="M11 1h10l1.5 3v16L21 23H11l-1.500-3V4zM17.500 6l-5 7h3l-1 5 5-7h-3z" fill-rule="evenodd"/></svg><b>0</b></div>
+    <div class="it" id="med"><kbd>Q</kbd><svg viewBox="0 0 32 24"><path d="M10 6V2h12v4h8v17H2V6zM13 6h6V4.6h-6zM14 10v3h-3v4h3v3h4v-3h3v-4h-3v-3z" fill-rule="evenodd"/></svg><b>0</b></div>
+    <div class="it" id="bat"><kbd>R</kbd><svg viewBox="0 0 32 24"><path d="M2 7h11v3h2v5h-2v3H2zM17 7h11v3h2v5h-2v3H17z"/></svg><b>0</b></div>
+    <div id="cell"><u hidden></u><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+
+<div id="note" class="scr" hidden><article><p id="noteT"></p><small><span class="dk">clique ou <kbd>E</kbd> para guardar</span><span class="mb">toque para guardar</span></small></article></div>
+
+<section id="load" class="scr">
+  <h1>QUITINA</h1>
+  <div id="bar"><i></i></div>
+  <p id="loadT">abrindo o subsolo</p>
+</section>
+
+<section id="dev" class="scr" hidden>
+  <h2>Qual é o seu dispositivo?</h2>
+  <div>
+    <button type="button" data-dev="mob"><span><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="14" y="4" width="20" height="40" rx="3.500"/><path d="M21 38.500h6"/></svg></span>Mobile</button>
+    <button type="button" data-dev="desk"><span><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="7" width="40" height="26" rx="2.500"/><path d="M24 33v8M14 41h20"/></svg></span>Desktop</button>
+  </div>
+</section>
+
+<section id="menu" class="scr menu" hidden>
+  <h1>QUITINA</h1>
+  <p class="sub">Laboratório Kessler, subsolo 7. Ninguém respondeu ao rádio.</p>
+  <nav>
+    <button data-go="diff">Jogar</button>
+    <button data-go="set">Configurações</button>
+    <button data-go="ctl">Controles</button>
+  </nav>
+</section>
+
+<section id="diff" class="scr menu" hidden>
+  <h2>Quem é você?</h2>
+  <div id="cards"></div>
+  <button class="back" data-go="menu">Voltar</button>
+</section>
+
+<section id="set" class="scr menu" hidden>
+  <h2>Configurações</h2>
+  <div id="opts"></div>
+  <button class="back" data-go="back">Voltar</button>
+</section>
+
+<section id="ctl" class="scr menu" hidden>
+  <h2>Controles</h2>
+  <dl id="keys"></dl>
+  <button class="back" data-go="back">Voltar</button>
+</section>
+
+<section id="pause" class="scr menu" hidden>
+  <h2>Pausa</h2>
+  <p class="sub" id="pauseT"></p>
+  <nav>
+    <button id="resume">Continuar</button>
+    <button data-go="set">Configurações</button>
+    <button data-go="ctl">Controles</button>
+    <button id="quit">Desistir</button>
+  </nav>
+</section>
+
+<section id="dead" class="scr end" hidden>
+  <h2 id="deadH">Você virou carne</h2>
+  <p id="deadT"></p>
+  <dl id="deadS"></dl>
+  <nav><button id="again">Tentar de novo</button><button class="toMenu">Menu</button></nav>
+</section>
+
+<section id="win" class="scr end" hidden>
+  <h2>Você subiu</h2>
+  <p id="winT"></p>
+  <dl id="winS"></dl>
+  <nav><button id="again2">Jogar de novo</button><button class="toMenu">Menu</button></nav>
+</section>
+
+<script src="vendor/three.js"></script>
+<script src="js/util.js"></script>
+<script src="js/sdf.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/materials.js"></script>
+<script src="js/map.js"></script>
+<script src="js/gore.js"></script>
+<script src="js/world.js"></script>
+<script src="js/props.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/bizarro.js"></script>
+<script src="js/post.js"></script>
+<script src="js/monster_model.js"></script>
+<script src="js/monster_rig.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/heart.js"></script>
+<script src="js/breath.js"></script>
+<script src="js/hands.js"></script>
+<script src="js/player.js"></script>
+<script src="js/monster_ai.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/touch.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
