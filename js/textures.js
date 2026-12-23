@@ -110,7 +110,7 @@
       });
       renderer.setRenderTarget(null); mat.dispose(); out.size = size; G.T[name] = out;
     });
-    jobs.push(() => decals(aniso), () => signs(aniso), () => screens());
+    jobs.push(() => decals(aniso), () => signs(aniso), () => signs(aniso, 2), () => screens());
     return jobs;
   };
 
@@ -160,7 +160,7 @@
   };
 
   /* placas e pichações de sangue: devolve retângulos UV por nome */
-  const signs = (aniso) => {
+  const signs = (aniso, set = 1) => {
     const [c, x] = canvas(1024, 1536), R = {}; const D = '"Big Shoulders Stencil Display",Impact,sans-serif', B = '"Barlow Condensed","Arial Narrow",sans-serif', r = G.rng(5);
     const reg = (n, X, Y, w, h) => { R[n] = { u0: X / 1024, u1: (X + w) / 1024, v0: 1 - (Y + h) / 1536, v1: 1 - Y / 1536, asp: w / h }; };
     const plate = (n, X, Y, w, h, bg, fg, big, small, icon) => {
@@ -176,6 +176,9 @@
     const bolt = (cx, cy, R0, fg) => { x.fillStyle = fg; x.beginPath(); [[0.2, -1], [-0.55, 0.15], [-0.05, 0.15], [-0.25, 1], [0.55, -0.2], [0.05, -0.2]].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](cx + p[0] * R0, cy + p[1] * R0)); x.fill(); };
     const arrow = (dir) => (cx, cy, R0, fg) => { x.fillStyle = fg; x.save(); x.translate(cx, cy); x.scale(dir, 1); x.beginPath(); [[-0.9, -0.28], [0.1, -0.28], [0.1, -0.8], [1, 0], [0.1, 0.8], [0.1, 0.28], [-0.9, 0.28]].forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0] * R0, p[1] * R0)); x.fill(); x.restore(); };
     const Y1 = '#c99a13', K = '#14120e', W = '#cfccbd', RD = '#8d1610', GR = '#1d4a38', BL = '#1c3550';
+    if (set === 2) {
+      const P2 = [['rec', BL, W, 'RECEPÇÃO', 'Identifique-se no balcão'], ['atd', BL, W, 'ATENDIMENTO', 'Aguarde o chamado da sua senha'], ['con1', W, K, 'CONSULTÓRIO 1', 'Clínica geral'], ['con2', W, K, 'CONSULTÓRIO 2', 'Exames de admissão'], ['con3', W, K, 'CONSULTÓRIO 3', 'Avaliação psicológica'], ['man', Y1, K, 'MANUTENÇÃO', 'Ordens de serviço'], ['cpd', BL, W, 'INFORMÁTICA', 'Processamento de dados'], ['esc', GR, W, 'ESCADA', 'Não use o elevador em caso de incêndio'], ['arc', W, K, 'ARQUIVO CENTRAL', 'Plantas, contratos e revisões'], ['reu', BL, W, 'REUNIÕES'], ['wc', W, K, 'SANITÁRIOS'], ['cop', W, K, 'COPA'], ['opn', BL, W, 'SECRETARIA', 'Setor administrativo'], ['04b', K, W, '04-B', 'Direção administrativa'], ['fin', W, K, 'FINANCEIRO'], ['dml', W, K, 'ALMOXARIFADO'], ['bli', RD, W, 'LABORATÓRIO', 'Porta blindada. Acesso controlado', arrow(-1)], ['tec', Y1, K, 'CORREDOR TÉCNICO', 'Somente manutenção'], ['obs', K, W, 'OBS-04'], ['qe', Y1, K, 'Q.E. AUX.', 'Quadro elétrico auxiliar', bolt]]; P2.forEach(([n, bg, fg, a, b, ic], i) => plate(n, (i % 2) * 512, Math.floor(i / 2) * 124, 512, 118, bg, fg, a, b, ic));
+    } else {
     plate('elevR', 0, 0, 512, 118, GR, W, 'ELEVADOR', 'Saída para a superfície', arrow(1)); plate('elevL', 512, 0, 512, 118, GR, W, 'ELEVADOR', 'Saída para a superfície', arrow(-1));
     plate('gerR', 0, 124, 512, 118, Y1, K, 'GERADOR', 'Painel de fusíveis do elevador', arrow(1)); plate('gerL', 512, 124, 512, 118, Y1, K, 'GERADOR', 'Painel de fusíveis do elevador', arrow(-1));
     plate('gerador', 0, 248, 512, 118, Y1, K, 'GERADOR', 'Alta tensão. Risco de morte', bolt); plate('especimes', 512, 248, 512, 118, W, K, 'ESPÉCIMES', 'Laboratório 2', bio);
@@ -183,14 +186,17 @@
     plate('serv', 0, 496, 512, 118, BL, W, 'SERVIDORES', 'Temperatura controlada'); plate('admin', 512, 496, 512, 118, BL, W, 'ADMINISTRAÇÃO', 'Identifique-se');
     plate('dep', 0, 620, 512, 118, W, K, 'DEPÓSITO', 'Resíduos classe 3', rad); plate('vest', 512, 620, 512, 118, W, K, 'VESTIÁRIO', 'Descontaminação obrigatória');
     plate('enf', 0, 744, 512, 118, W, RD, 'ENFERMARIA', 'Triagem de cobaias'); plate('rad', 512, 744, 512, 118, Y1, K, 'RADIAÇÃO', 'Não permaneça na área', rad);
+    }
     // escritos com o dedo, em sangue
     const blood = (n, X, Y, w, h, lines) => {
       reg(n, X, Y, w, h); x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip(); x.lineCap = 'round'; const lh = h / (lines.length + 0.45);
       lines.forEach((t, li) => { let fs = lh * 0.95; x.font = `600 ${fs}px ${B}`; const tw = x.measureText(t).width; if (tw > w * 0.86) fs *= w * 0.86 / tw; let px = X + w * 0.06; for (const ch of t) { const f = fs * r.r(0.9, 1.14); x.save(); x.font = `600 ${f}px ${B}`; const cw = x.measureText(ch).width; x.translate(px + cw / 2, Y + lh * (li + 0.62) + r.r(-5, 5)); x.rotate(r.r(-0.1, 0.1)); x.textAlign = 'center'; x.textBaseline = 'middle'; for (let q = 0; q < 6; q++) { x.fillStyle = `rgba(${r.i(62, 92)},3,3,.42)`; x.fillText(ch, r.r(-2.6, 2.6), r.r(-2.6, 2.6)); } x.restore(); if (ch !== ' ' && r() < 0.75) { x.strokeStyle = 'rgba(74,3,3,.85)'; x.lineWidth = r.r(2, 4.5); const dx = px + r() * cw, dy = Y + lh * (li + 0.75); x.beginPath(); x.moveTo(dx, dy); x.lineTo(dx + r.r(-1, 1), dy + r() * r() * h * 0.42); x.stroke(); } px += cw * 1.05; } });
       for (let i = 0; i < 26; i++) { x.fillStyle = 'rgba(74,3,3,.75)'; x.beginPath(); x.arc(X + r() * w, Y + r() * h, r() * r() * 7, 0, 7); x.fill(); } x.restore();
     };
+    if (set === 2) { blood('b_prox', 0, 1244, 512, 210, ['PRÓXIMO']); blood('b_vidro', 512, 1244, 512, 210, ['NÃO SOMOS NÓS', 'OLHANDO']); } else {
     blood('b_teto', 0, 870, 512, 210, ['OLHA PRO', 'TETO']); blood('b_corre', 512, 870, 512, 210, ['NÃO CORRE']); blood('b_atras', 0, 1086, 512, 210, ['ELE GOSTA', 'QUANDO VOCÊ OLHA']); blood('b_imita', 512, 1086, 512, 210, ['ELE CHORA', 'IGUAL GENTE']); blood('b_duto', 0, 1302, 512, 210, ['ELE CABE', 'NO DUTO']); blood('b_deus', 512, 1302, 512, 210, ['TRÊS METROS']);
-    G.T.sign = { map: tex(c, true, aniso), R };
+    }
+    G.T[set === 2 ? 'sign2' : 'sign'] = { map: tex(c, true, aniso), R };
   };
 
   /* telas: atlas 2x3 */

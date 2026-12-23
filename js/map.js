@@ -2,7 +2,7 @@
 // Raios, linha de visão, colisores e busca de caminho.
 'use strict';
 {
-  const W = 70, H = 50, N = W * H;
+  const W = 70, H = 100, N = W * H;
   const floor = new Float32Array(N), ceil = new Float32Array(N), reg = new Int16Array(N).fill(-1), duct = new Uint8Array(N), blocked = new Uint8Array(N), doorAt = new Int16Array(N).fill(-1), glassAt = new Uint8Array(N), wallCost = new Float32Array(N);
   const I = (x, z) => x + z * W, inside = (x, z) => x >= 0 && z >= 0 && x < W && z < H, open = (x, z) => inside(x, z) && reg[I(x, z)] >= 0;
 
@@ -32,15 +32,31 @@
     [21, 43, 22, 43, 'd', 'DEP'], [34, 40, 36, 41, 'd', 'DEP'], [17, 40, 17, 41, 'o', 'DEP'],
     [46, 28, 47, 28, 'd', 'GER'], [40, 39, 40, 40, 'd', 'GER'], [57, 33, 57, 34, 'o', 'GER'], [50, 43, 51, 43, 'd', 'GER'],
   ];
+  /* NÍVEL 2: secretaria. Fica na mesma grade, ao sul do laboratório, sem ligação com ele */
+  const Z2 = 52, REG2 = [
+    ['REC', 44, 67, 61, 80, 4.2, 'wall', 'tile', 'ceil', [1, 0.97, 0.9]], ['EL2', 62, 72, 64, 74, 2.7, 'metal', 'plate', 'metal', [0.6, 0.6, 0.6]], ['ATD', 26, 67, 42, 80, 3.6, 'wall', 'tile', 'ceil', [0.95, 1, 0.97]],
+    ['NKA', 8, 63, 60, 65, 3.2, 'wall', 'tile', 'ceil', [0.95, 0.98, 1]], ['NKB', 8, 82, 60, 84, 3.2, 'wall', 'tile', 'ceil', [1, 0.96, 0.9]],
+    ['CS1', 52, 54, 60, 61, 3.2, 'ceram', 'tile', 'ceil', [0.92, 1, 0.97]], ['CS2', 43, 54, 50, 61, 3.2, 'ceram', 'tile', 'ceil', [0.95, 1, 0.95]], ['CS3', 34, 54, 41, 61, 3.2, 'ceram', 'tile', 'ceil', [1, 0.98, 0.92]], ['MNT', 26, 54, 32, 61, 3.2, 'conc', 'conc', 'conc', [0.95, 0.9, 0.82]], ['CPD', 14, 54, 24, 61, 3.4, 'wall', 'plate', 'conc', [0.8, 0.9, 1]], ['ESC', 8, 54, 12, 61, 4.6, 'conc', 'conc', 'conc', [0.9, 0.88, 0.84]],
+    ['ARC', 14, 67, 24, 74, 3.2, 'wall', 'tile', 'ceil', [1, 0.93, 0.8]], ['REU', 14, 76, 24, 80, 3.2, 'wall', 'tile', 'ceil', [1, 0.95, 0.88]], ['WCS', 8, 67, 12, 73, 3, 'ceram', 'ceram', 'ceil', [1, 1, 0.92]], ['COP', 8, 75, 12, 80, 3, 'ceram', 'tile', 'ceil', [1, 0.97, 0.88]],
+    ['OPN', 36, 86, 60, 96, 3.4, 'wall', 'tile', 'ceil', [0.97, 1, 0.95]], ['DIR', 26, 86, 33, 89, 3.2, 'wall', 'tile', 'ceil', [1, 0.92, 0.8]], ['OBS', 26, 91, 33, 94, 2.7, 'conc', 'plate', 'conc', [0.72, 0.8, 0.82]], ['FIN', 14, 86, 24, 94, 3.2, 'wall', 'tile', 'ceil', [1, 0.97, 0.9]], ['DML', 8, 86, 12, 94, 3.2, 'conc', 'conc', 'conc', [0.9, 0.88, 0.82]], ['PRI', 1, 72, 5, 94, 4, 'conc', 'plate', 'conc', [0.85, 0.88, 0.9]],
+  ];
+  const lab = REG.length + 5; /* os cinco dutos entram antes: os números das regiões do nível 1 não mudam */
+  REG2.forEach((q, i) => { const id = lab + i; R[q[0]] = id; fill(q[1], q[2], q[3], q[4], 0, q[5], id); }); for (let z = 72; z <= 74; z++) for (let x = 62; x <= 64; x++) floor[I(x, z)] = -0.25;
+  const P1 = PASS.length; PASS.push(
+    [50, 66, 53, 66, 'o', 'REC'], [45, 66, 46, 66, 'o', 'REC'], [52, 81, 55, 81, 'o', 'REC'], [43, 69, 43, 71, 'o', 'REC'], [43, 76, 43, 78, 'w', 'REC'],
+    [33, 66, 34, 66, 'd', 'ATD'], [33, 81, 34, 81, 'o', 'ATD'], [25, 70, 25, 71, 'o', 'ARC'], [18, 66, 19, 66, 'd', 'ARC'], [18, 75, 19, 75, 'o', 'REU'], [20, 81, 21, 81, 'd', 'REU'], [9, 66, 10, 66, 'o', 'WCS'], [9, 81, 10, 81, 'o', 'COP'], [13, 77, 13, 78, 'o', 'COP'],
+    [55, 62, 56, 62, 'd', 'CS1'], [46, 62, 47, 62, 'd', 'CS2'], [37, 62, 38, 62, 'o', 'CS3'], [42, 57, 42, 59, 'w', 'CS3'], [29, 62, 30, 62, 'd', 'MNT'], [18, 62, 19, 62, 'd', 'CPD'], [21, 62, 23, 62, 'g', 'CPD'], [9, 62, 10, 62, 'o', 'ESC'],
+    [42, 85, 43, 85, 'o', 'OPN'], [54, 85, 55, 85, 'o', 'OPN'], [46, 85, 50, 85, 'w', 'OPN'], [28, 85, 29, 85, 'd', 'DIR'], [18, 85, 19, 85, 'o', 'FIN'], [9, 85, 10, 85, 'd', 'DML'],
+    [27, 90, 30, 90, 'v', 'OBS'], [32, 90, 32, 90, 'm', 'OBS'], [6, 82, 7, 84, 'b', 'PRI']);
   const vis = new Int16Array(N); for (let i = 0; i < N; i++) vis[i] = reg[i];
   const doors = [], windows = []; let pk = 0;
   for (const [x0, z0, x1, z1, t, r] of PASS) {
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) vis[I(x, z)] = 100 + pk; pk++;
-    const w = t === 'w' || t === 'g'; fill(x0, z0, x1, z1, w ? 0.95 : 0, w ? 2.55 : 2.6, R[r]);
+    const w = t === 'w' || t === 'g' || t === 'v'; fill(x0, z0, x1, z1, w ? 0.95 : 0, w ? 2.55 : t === 'm' ? 2.15 : 2.6, R[r]);
     const horiz = z1 - z0 === 0 && x1 > x0 && !(x1 - x0 === 2 && z1 > z0); // vão ao longo de X
     const alongX = z0 === z1 && x0 !== x1;
     if (t === 'd') { let cx = (x0 + x1 + 1) / 2, cz = (z0 + z1 + 1) / 2; const c = []; if (alongX) for (let x = x0; x <= x1; x++) c.push([x, z0]); else { const mx = Math.floor((x0 + x1) / 2); cx = mx + 0.5; for (let z = z0; z <= z1; z++) c.push([mx, z]); } doors.push({ id: doors.length, cx, cz, alongX, vis: 99 + pk, cells: c, open: 0, target: 0, reg: R[r], broken: false }); }
-    if (w) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (t === 'g') glassAt[I(x, z)] = 1; windows.push({ x0, z0, x1, z1, alongX, vis: 99 + pk, broken: t === 'w', reg: R[r] }); }
+    if (w) { for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (t !== 'w') glassAt[I(x, z)] = 1; windows.push({ x0, z0, x1, z1, alongX, vis: 99 + pk, broken: t === 'w', reg: R[r] }); }
   }
   for (const d of doors) for (const [x, z] of d.cells) doorAt[I(x, z)] = d.id;
 
@@ -52,6 +68,8 @@
   mkDuct('DC', 0, [[49, 13, 49, 24], [48, 21, 48, 21], [50, 13, 50, 13]], [[49, 24, 0, 1], [48, 21, -1, 0], [50, 13, 1, 0]]);
   mkDuct('DD', 0.9, [[6, 37, 13, 37], [6, 36, 6, 36], [11, 38, 11, 38]], [[13, 37, 1, 0], [6, 36, 0, -1], [11, 38, 0, 1]]);
   mkDuct('DF', 0.9, [[5, 18, 13, 18], [5, 17, 5, 17], [10, 19, 10, 19]], [[13, 18, 1, 0], [5, 17, 0, -1], [10, 19, 0, 1]]);
+
+  REG2.forEach((q, i) => { if (REG.length !== lab + i) throw Error('regiões fora de ordem'); REG.push({ id: lab + i, name: q[0], x0: q[1], z0: q[2], x1: q[3], z1: q[4], h: q[5], wall: q[6], floor: q[7], ceil: q[8], tint: q[9], l2: true }); });
 
   // ---------- colisores (props) ----------
   const cols = [], buckets = new Map();
@@ -112,5 +130,5 @@
   /* distâncias por andar (BFS ponderado simples) a partir de um ponto */
   const flood = (x, z, max = 60, o = {}) => { const s = nearestOpen(x, z, o), D = new Float32Array(N).fill(1e9); if (s < 0) return D; const q = [s]; D[s] = 0; for (let h = 0; h < q.length; h++) { const n = q[h], X = n % W, Z = (n / W) | 0; if (D[n] > max) continue; for (let i = 0; i < 4; i++) { const a = X + DIR[i][0], b = Z + DIR[i][1], m = I(a, b); if (!inside(a, b) || blocked[m] || (o.duct === false && duct[m])) continue; if (D[m] > D[n] + 1) { D[m] = D[n] + 1; q.push(m); } } } return D; };
 
-  G.map = { W, H, N, I, vis, REG, R, floor, ceil, reg, duct, blocked, doorAt, glassAt, doors, windows, ductRegs, open, inside, cols, addCol, near, ray, los, cellFloor, cellCeil, bakeNav, path, flood, nearestOpen, wallCost, PASS };
+  G.map = { W, H, N, I, vis, REG, R, floor, ceil, reg, duct, blocked, doorAt, glassAt, doors, windows, ductRegs, open, inside, cols, addCol, near, ray, los, cellFloor, cellCeil, bakeNav, path, flood, nearestOpen, wallCost, PASS, P1, Z2 };
 }

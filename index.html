@@ -24,6 +24,7 @@
   <div id="fus" aria-label="Fusíveis"></div>
   <div id="vit"><div id="stam"><i></i></div><canvas id="som" aria-label="Barulho que você está fazendo"></canvas></div>
   <div id="kit">
+    <div class="it" id="pasta"><kbd>Tab</kbd><svg viewBox="0 0 32 24"><path d="M2 3h10l3 3h15v16H2zM5 10v9h22v-9z" fill-rule="evenodd"/></svg></div>
     <div class="it" id="ener"><kbd>T</kbd><svg viewBox="0 0 32 24"><path d="M11 1h10l1.5 3v16L21 23H11l-1.500-3V4zM17.500 6l-5 7h3l-1 5 5-7h-3z" fill-rule="evenodd"/></svg><b>0</b></div>
     <div class="it" id="med"><kbd>Q</kbd><svg viewBox="0 0 32 24"><path d="M10 6V2h12v4h8v17H2V6zM13 6h6V4.6h-6zM14 10v3h-3v4h3v3h4v-3h3v-4h-3v-3z" fill-rule="evenodd"/></svg><b>0</b></div>
     <div class="it" id="bat"><kbd>R</kbd><svg viewBox="0 0 32 24"><path d="M2 7h11v3h2v5h-2v3H2zM17 7h11v3h2v5h-2v3H17z"/></svg><b>0</b></div>
@@ -32,6 +33,9 @@
 </div>
 
 <div id="note" class="scr" hidden><article><p id="noteT"></p><small><span class="dk">clique ou <kbd>E</kbd> para guardar</span><span class="mb">toque para guardar</span></small></article></div>
+
+<button type="button" id="skip" hidden></button>
+<div id="doc" class="scr" hidden><nav id="docN"></nav><div id="docB"></div><button type="button" id="docX">Guardar</button></div>
 
 <section id="load" class="scr">
   <h1>QUITINA</h1>
@@ -51,7 +55,8 @@
   <h1>QUITINA</h1>
   <p class="sub">Laboratório Kessler, subsolo 7. Ninguém respondeu ao rádio.</p>
   <nav>
-    <button data-go="diff">Jogar</button>
+    <button data-go="diff" data-lv="1">Jogar</button>
+    <button data-go="diff" data-lv="2">Nível 2: Secretaria</button>
     <button data-go="set">Configurações</button>
     <button data-go="ctl">Controles</button>
   </nav>
@@ -94,7 +99,7 @@
 </section>
 
 <section id="win" class="scr end" hidden>
-  <h2>Você subiu</h2>
+  <h2 id="winH">Você subiu</h2>
   <p id="winT"></p>
   <dl id="winS"></dl>
   <nav><button id="again2">Jogar de novo</button><button class="toMenu">Menu</button></nav>
@@ -111,6 +116,7 @@
 <script src="js/props.js"></script>
 <script src="js/rooms.js"></script>
 <script src="js/bizarro.js"></script>
+<script src="js/office.js"></script>
 <script src="js/post.js"></script>
 <script src="js/monster_model.js"></script>
 <script src="js/monster_rig.js"></script>
@@ -123,6 +129,8 @@
 <script src="js/monster_ai.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/touch.js"></script>
+<script src="js/level2.js"></script>
+<script src="js/cenas.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

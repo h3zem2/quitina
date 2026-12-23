@@ -95,8 +95,8 @@
       if (!o.soft) { A.play('hurt', { vol: 0.9 }); A.play('gore', { vol: 0.8 }); if (from) { const d = V().subVectors(this.pos, from).setY(0).normalize(); if (!this.hide) { this.vel.addScaledVector(d, 4.5); } const side = d.x * Math.cos(this.yaw) - d.z * Math.sin(this.yaw); this.kr += side * 0.35 + (Math.random() - 0.5) * 0.2; this.kp -= 0.12; G.fx.blood(V().copy(G.eye).addScaledVector(this.fwd, 0.35).add(V(0, -0.25, 0)), d.clone().negate(), 26, 2.5); G.fx.decal(Math.floor(Math.random() * 4), V(this.pos.x, this.floorAt(this.pos.x, this.pos.z, this.pos.y), this.pos.z), V(0, 1, 0), 1 + Math.random()); } }
       if (this.hp <= 0 && !this.dead) { this.dead = true; if (G.game) G.game.onDeath(o.cause || 'monstro'); }
     }
-    enterLocker(L) { this.vel.set(0, 0, 0); this.running = false; this.must = false; this.hide = { L, t: 0, ph: 0, from: this.pos.clone(), y0: this.yaw, ey: this.eyeY }; this.crouch = false; L.target = 1; A.play('creak', { vol: 0.5 }); this.emit(3); this.light && this.toggleLight(true); }
-    exitLocker(force) { const h = this.hide; if (!h || h.ph === 2) return; h.ph = 2; h.t = 0; h.L.target = 1; A.play(force ? 'slam' : 'creak', { vol: 0.5 }); this.emit(force ? 9 : 4); }
+    enterLocker(L) { this.vel.set(0, 0, 0); this.running = false; this.must = false; this.hide = { L, t: 0, ph: 0, from: this.pos.clone(), y0: this.yaw, ey: this.eyeY }; this.crouch = false; if (L.desk) { A.play('paper', { vol: 0.6, rate: 0.7 }); A.play('stepT', { vol: 0.35, rate: 0.8 }); this.emit(3.5); } else { L.target = 1; A.play('creak', { vol: 0.5 }); this.emit(3); } this.light && this.toggleLight(true); }
+    exitLocker(force) { const h = this.hide; if (!h || h.ph === 2) return; h.ph = 2; h.t = 0; h.y1 = this.yaw; if (h.L.desk) { A.play(force ? 'bang' : 'paper', { vol: 0.5, rate: force ? 1.3 : 0.8 }); this.emit(force ? 9 : 3); return; } h.L.target = 1; A.play(force ? 'slam' : 'creak', { vol: 0.5 }); this.emit(force ? 9 : 4); }
     toggleLight(silent) { this.light = !this.light; A.play('click', { vol: silent ? 0.25 : 0.5 }); if (this.light && this.batt <= 0) this.light = false; }
     reload() { if (this.spare <= 0 || this.batt > 92 || this.actT > 0 || this.hide) return false; this.spare--; this.use('batt'); this.light = false; A.play('click', { vol: 0.5, rate: 0.8 }); return true; }
     // começa a animação de um item. O efeito vem no meio dela, em itemTick
@@ -165,7 +165,7 @@
     }
     // o ar do armário acaba: quem mora lá dentro sai tossindo e machucado. O tempo não corre enquanto o mini-game é obrigatório
     updStuffy(dt) {
-      const S = G.diff.stay; if (!this.hide || this.hide.ph !== 1 || this.dead) { this.stuffy = Math.max(0, this.stuffy - dt * 1.5); return; } if (this.must) return;
+      const S = G.diff.stay; if (!this.hide || this.hide.ph !== 1 || this.dead || this.hide.L.desk) { this.stuffy = Math.max(0, this.stuffy - dt * 1.5); return; } if (this.must) return;
       const o = this.stuffy; this.stuffy += dt; const u = this.stuffy / S; if (o < S * 0.6 && this.stuffy >= S * 0.6 && G.hud) G.hud.say('O ar aqui dentro está acabando.', 2.6); if (u > 0.6 && (this.coughT -= dt) < 0) { this.coughT = lerp(3.4, 1.3, (u - 0.6) / 0.4); A.play('wheeze', { vol: 0.35 + u * 0.3 }); this.shake = Math.max(this.shake, 0.12); }
       if (u < 1) return; this.stuffy = S * 0.5; this.coughT = 0; A.play('gasp', { vol: 1 }); this.exitLocker(true); this.hurt(Math.min(G.diff.choke, Math.max(0, this.hp - 5)), null, { soft: true, cause: 'sufoco' }); this.dmg = Math.max(this.dmg, 0.8); this.shake = 0.9; if (G.hud) G.hud.say('Você saiu sufocando.', 2.6);
     }
@@ -176,10 +176,18 @@
     }
     updHide(dt, inp) {
       const h = this.hide, L = h.L, p = this.pos; h.t += dt; const inY = Math.atan2(-L.dir.x, -L.dir.z);
+      if (L.desk) return this.updDesk(dt, h, L, p, inY);
       if (h.ph === 0) { const t = clamp(h.t / 0.85), k = smooth(0.15, 1, t); p.set(lerp(h.from.x, L.in.x, k), M.cellFloor(L.out.x, L.out.z), lerp(h.from.z, L.in.z, k)); h.ey = lerp(1.62, 1.61, k); this.yaw = h.y0 + G.angDiff(h.y0, inY) * smooth(0.2, 1, t); this.pitch = lerp(this.pitch, -0.14, k * 0.2); if (t >= 1) { h.ph = 1; L.target = 0.02; A.play('slam', { vol: 0.28, rate: 1.2 }); A.muffle(true); this.emit(3); if (G.time - G.game.mon.lastChase < 14) { this.must = true; this.mustT = this.goneT = 0; this.slip = 0; } } }
       else if (h.ph === 1) { const d = clamp(G.angDiff(inY, this.yaw), -0.62, 0.62); this.yaw = inY + d; this.pitch = clamp(this.pitch, -0.34, 0.08); p.x = L.in.x; p.z = L.in.z; const e = Math.sin(d) * 0.1; p.x += L.dir.z * -e; p.z += L.dir.x * e; h.ey = 1.605; }
       else { const t = clamp(h.t / 0.7), k = smooth(0.2, 1, t); p.x = lerp(L.in.x, L.out.x, k); p.z = lerp(L.in.z, L.out.z, k); if (t >= 1) { this.hide = null; A.muffle(false); L.target = 0.12; p.y = M.cellFloor(p.x, p.z); this.vel.set(0, 0, 0); } }
       void inp;
+    }
+    // embaixo da mesa: abaixa, entra de costas e fica olhando para fora com o tampo em cima da cabeça
+    updDesk(dt, h, L, p, inY) {
+      const f = M.cellFloor(L.out.x, L.out.z);
+      if (h.ph === 0) { const t = clamp(h.t / 1.15), k = smooth(0.3, 1, t), d = smooth(0, 0.62, t); p.set(lerp(h.from.x, L.in.x, k), f, lerp(h.from.z, L.in.z, k)); h.ey = lerp(h.ey0 ?? (h.ey0 = h.ey), L.in.y, d) - Math.sin(t * PI) * 0.03; this.yaw = h.y0 + G.angDiff(h.y0, inY) * smooth(0.25, 1, t); this.pitch = lerp(this.pitch, 0.06, k * 0.25); this.kr = Math.sin(t * PI) * 0.09; if (t >= 1) { h.ph = 1; A.play('thud', { vol: 0.25, rate: 1.4 }); A.play('paper', { vol: 0.3, rate: 0.6 }); this.emit(2); if (G.time - G.game.mon.lastChase < 14) { this.must = true; this.mustT = this.goneT = 0; this.slip = 0; } } }
+      else if (h.ph === 1) { const d = clamp(G.angDiff(inY, this.yaw), -0.95, 0.95); this.yaw = inY + d; this.pitch = clamp(this.pitch, -0.3, 0.42); const e = Math.sin(d) * 0.12 * L.w; p.set(L.in.x - L.dir.z * e, f, L.in.z + L.dir.x * e); h.ey = L.in.y + Math.sin(G.time * 1.5) * 0.004; }
+      else { const t = clamp(h.t / 0.85), k = smooth(0, 0.7, t); p.set(lerp(L.in.x, L.out.x, k), f, lerp(L.in.z, L.out.z, k)); h.ey = lerp(L.in.y, 1.62, smooth(0.35, 1, t)); this.kr = -Math.sin(t * PI) * 0.06; if (t >= 1) { this.hide = null; this.h = STAND; p.y = f; this.vel.set(0, 0, 0); } }
     }
     updLight(dt, inp, v, tired) {
       const D = G.diff, cam = this.cam, on = this.light && this.batt > 0 && !this.dead; if (on && !(this.hide && this.hide.ph === 1 && false)) this.batt = Math.max(0, this.batt - dt * D.drain); if (this.light && this.batt <= 0) { this.light = false; A.play('click', { vol: 0.5, rate: 0.8 }); }

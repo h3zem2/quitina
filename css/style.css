@@ -144,3 +144,31 @@ body.mob.pt #t-use{--x:120;--y:160}
 body.mob.pt #breath{bottom:26%}
 @media (max-width:480px){body.mob #opts label{grid-template-columns:1fr 100px 40px}}
 body.mob.pt #hint{top:150px}
+
+/* nível 2: documentos, mesa de sobrepor plantas e terminal */
+body:not(.l2) #pasta{display:none}body.l2 #fus{display:none}
+#skip{position:fixed;z-index:4;right:calc(24px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));font-size:19px;font-weight:600;color:var(--osso2);padding:12px 14px}
+#doc{z-index:6;background:#050505f2;align-items:center;gap:12px;padding:14px max(16px,env(safe-area-inset-right)) 14px max(16px,env(safe-area-inset-left));overflow:hidden;touch-action:none}
+#docN{display:flex;gap:4px;max-width:100%;overflow-x:auto;flex:none;touch-action:pan-x;scrollbar-width:thin}
+#docN button,.ovb button,#docX{white-space:nowrap;font-size:18px;font-weight:600;padding:9px 14px;min-height:42px;color:var(--osso2);border-bottom:3px solid #0000}
+#docN button:hover,#docX:hover{color:#fff}#docN .on{color:#fff;border-color:var(--sangue)}#docN .ov{color:var(--ambar)}#docN .ov.on{border-color:var(--ambar)}
+#docX{flex:none;font-size:21px;color:var(--osso)}
+#docB{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:auto;touch-action:pan-x pan-y}
+#docB .plan{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 14px 40px #000)}
+#docB article{margin:auto;width:min(94vw,560px);padding:34px 38px;font-size:20px;line-height:1.4;color:#1d1912;background:#cfc5a6;box-shadow:0 20px 70px #000;transform:rotate(-.6deg)}
+#docB .os{background:#d9b96a}#docB .rel{background:#c4ab7c;font-size:17.5px;padding-block:24px}#docB .nota{background:#d6d2c1;transform:rotate(.7deg)}
+#docB h3{font:700 27px/1.1 "Barlow Condensed",sans-serif;margin-bottom:14px}#docB h4{font:600 18px/1.3 "Barlow Condensed",sans-serif;margin-bottom:16px}
+#docB article dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 18px}#docB article dt{color:#1d1912a6}#docB article dd{margin:0;font-weight:600}
+#docB article p{margin-top:12px}#docB s{background:#1a1612;color:#c4ab7c;text-decoration:none}
+#docB .mao{font-family:"Segoe Script","Bradley Hand",cursive;font-style:italic;font-size:19px;line-height:1.5}
+#docB table{border-collapse:collapse;width:100%;margin-top:14px;font-variant-numeric:tabular-nums}#docB td,#docB th{text-align:left;padding:7px 0;border-bottom:1px solid currentColor}#docB th{font-weight:500;opacity:.7}#docB td:last-child,#docB th:last-child{text-align:right}
+#docB.ovw{flex-direction:column;gap:8px;touch-action:none;overflow:hidden}.ovc{flex:1;min-height:0;max-width:100%;object-fit:contain;cursor:grab;touch-action:none;aspect-ratio:31/20}.ovc:active{cursor:grabbing}
+.ovb{display:flex;align-items:center;gap:4px;flex:none;max-width:100%;overflow-x:auto}.ovb span{width:18px}.ovb button{color:var(--c,var(--osso))}.ovb .on{border-color:currentColor}.ovb [data-z]{font-size:27px;line-height:1;min-width:46px;text-align:center}
+#docB.pc{display:block;align-self:center;max-width:820px;max-height:640px;padding:clamp(18px,4vw,44px);background:#04100b;color:#8fe6b4;font:500 21px/1.45 ui-monospace,Menlo,Consolas,monospace;border:14px solid #1b1c1a;border-radius:18px;text-shadow:0 0 9px #3fae7a}
+#docB.pc h3{font:700 25px/1.2 ui-monospace,Menlo,Consolas,monospace}#docB.pc nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}#docB.pc nav button{border:1px solid #8fe6b4;padding:11px 18px;min-height:46px}#docB.pc nav button:hover,#docB.pc nav button:focus-visible{background:#8fe6b4;color:#04100b;text-shadow:none}
+#onda{width:100%;height:70px;margin-top:16px}#recT{min-height:4.4em;margin-top:8px;color:#d6ffe8}
+body.mob #docN button,body.mob .ovb button{font-size:16px;padding:7px 11px}body.mob #doc{gap:6px;padding-block:6px}body.mob #docB article{padding:20px 24px;font-size:17px}body.mob #docB.pc{font-size:17px;padding:14px 20px;border-width:8px}body.mob #docB.pc nav{margin-top:12px}body.mob #docB .mao{font-size:16px}body.mob #docB h3{font-size:22px;margin-bottom:8px}body.mob #docB.pc td{padding:3px 0}body.mob #docB.pc table{margin-top:6px}
+#docB article{max-height:none}#docB{align-items:safe center}
+#docB .plan{cursor:zoom-in}#docB.big{display:block}#docB.big .plan{max-width:none;max-height:none;width:max(1240px,170%);cursor:zoom-out}
+body.pt .ovb{flex-wrap:wrap;justify-content:center;overflow:visible}body.pt .ovb span{display:none}
+body.cut #kit,body.cut #fus,body.cut #vit,body.cut #goal,body.cut #dot{display:none}

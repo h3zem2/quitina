@@ -65,10 +65,13 @@
       N.copy(this.up);
       if (this.probe) { const o = leg ? this.bodyB(r.x * 0.2, lerp(1.0, 0.45, c), r.z * lerp(0.35, 0.8, q), V()) : this.body(r.x * 0.2, lerp(1.0, 0.45, c), r.z * 0.35, V()), d = t5.subVectors(P, o), L = d.length(); d.divideScalar(L); const h = this.probe(o, d, L + 0.55); if (h) { P.copy(h.pos); N.copy(h.nrm); } }
     }
+    /* leva o corpo inteiro junto, sem as mãos ficarem para trás e esticarem */
+    carry(d) { for (const k in this.hands) this.hands[k].pos.add(d); for (const l of this.limbs) l.pos.add(d); }
     stepLimbs(dt) {
       const sp = this.vel.length(), c = this.crawl, ga = this.gal; for (const l of this.limbs) l.group = ga > 0.5 ? (l.name[0] === 'l' ? 0 : 1) : l.g0 ?? (l.g0 = l.group); let moving = [0, 0]; for (const l of this.limbs) if (l.t < 1) moving[l.group]++;
       for (const l of this.limbs) {
         const active = l.name[0] === 'l' || c > 0.5;
+        if (this.hang) { const H = this.hang[l.name[0] === 'l' ? (l.s > 0 ? 0 : 1) : 2]; l.pl = null; l.pw = 0; l.t = 1; l.lift = 0; l.init = !!H; if (H) { l.pos.copy(H); l.nrm.copy(this.up); } continue; } // pendurado: os pés vão aonde a cena manda
         l.pw = damp(l.pw, l.pl ? 1 : 0, l.pl ? 26 : 7, dt);
         if (l.pl) { const p = l.pl; if (p.t < 1) { p.t = Math.min(1, p.t + dt / p.dur); const k = p.t * p.t * (3 - 2 * p.t); l.pos.lerpVectors(p.from, p.pos, k); l.lift = Math.sin(p.t * PI) * 0.12; l.pos.addScaledVector(p.nrm, l.lift); l.nrm.lerpVectors(p.fn, p.nrm, k); if (l.nrm.lengthSq() < 0.01) l.nrm.copy(p.nrm); l.nrm.normalize(); if (p.t >= 1) { l.lift = 0; if (p.cb) p.cb(l); } } else { l.pos.copy(p.pos); l.nrm.copy(p.nrm); } l.t = 1; l.init = true; continue; }
         if (!active) { l.init = false; continue; }

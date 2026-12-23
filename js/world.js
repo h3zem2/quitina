@@ -6,6 +6,7 @@
   const Wd = G.world = { group, visGroups, lamps: [], flick: [], inter: [], lockers: [], spots: [], walls: [], sparks: [], hums: [], notes: [], rads: [], seen: {} };
   const AX = { f: [0, 1, 0], c: [0, -1, 0], '+x': [1, 0, 0], '-x': [-1, 0, 0], '+z': [0, 0, 1], '-z': [0, 0, -1] }, RY = { '+z': 0, '+x': PI / 2, '-z': PI, '-x': -PI / 2 };
   const push = (vis, mat, g) => { const k = vis + '|' + mat; if (!batches.has(k)) batches.set(k, []); batches.get(k).push(g); };
+  const HOLES = Wd.HOLES = { ELEV: [65.62, 66.78, 25.77, 26.93], EL2: [62.62, 63.78, 72.77, 73.93] };
   const tint = (g, c) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = c[0]; a[i * 3 + 1] = c[1]; a[i * 3 + 2] = c[2]; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   Wd.tint = tint;
 
@@ -59,8 +60,9 @@
     const ok = (X, Z, q) => { if (!M.open(Math.floor(X + n[0] * 0.1), Math.floor(Z + n[2] * 0.1))) return false; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const u = a / 2 * w * q * 0.42, v = b / 2 * h * q * 0.42, p = u * co - v * si, t = u * si + v * co; if (!(fl ? backed(ax, X + p, y, Z - t) : backed(ax, X + tx * p, y + t, Z + tz * p))) return false; } return true; };
     for (const q of [1, 0.75, 0.55]) for (const o of [0, 0.15, -0.15, 0.35, -0.35, 0.6, -0.6]) { if (ok(x + tx * o, z + tz * o, q)) return [x + tx * o, z + tz * o, q]; } return null;
   };
-  const dec = Wd.dec = (k, ax, x, y, z, s, rot = 0, c = BLD, mat = 'decal', asp = 1) => { const ft = fit(ax, x, y, z, s * asp, s, rot); if (!ft) { r(); return; } [x, z] = ft; s *= ft[2]; const u = (k % 4) / 4, v = 1 - (Math.floor(k / 4) + 1) / 4, e = 0.002; quad(ax, x, y, z, s * asp, s, rot, [u + e, v + e, u + 0.25 - e, v + 0.25 - e], c, mat, 0.004 + r() * 0.006); };
+  Wd.fit = fit; const dec = Wd.dec = (k, ax, x, y, z, s, rot = 0, c = BLD, mat = 'decal', asp = 1) => { const ft = fit(ax, x, y, z, s * asp, s, rot); if (!ft) { r(); return; } [x, z] = ft; s *= ft[2]; const u = (k % 4) / 4, v = 1 - (Math.floor(k / 4) + 1) / 4, e = 0.002; quad(ax, x, y, z, s * asp, s, rot, [u + e, v + e, u + 0.25 - e, v + 0.25 - e], c, mat, 0.004 + r() * 0.006); };
   const sign = (n, ax, x, y, z, w, c = [1, 1, 1]) => { const q = G.T.sign.R[n]; quad(ax, x, y, z, w, w / q.asp, 0, [q.u0, q.v0, q.u1, q.v1], c, 'sign', n[0] === 'b' ? 0.012 : 0.02); };
+  const sign2 = Wd.sign2 = (n, ax, x, y, z, w, c = [1, 1, 1]) => { const q = G.T.sign2.R[n]; quad(ax, x, y, z, w, w / q.asp, 0, [q.u0, q.v0, q.u1, q.v1], c, 'sign2', n[1] === '_' ? 0.012 : 0.02); }; void sign2;
   // trilha de sangue arrastado pelos pontos
   const trail = (pts, w, c = BLD) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / (w * 1.6))); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; const x = ax + (bx - ax) * t, z = az + (bz - az) * t; dec(5, 'f', x, M.cellFloor(x, z), z, w, Math.atan2(-(bz - az), bx - ax), c, 'decal', L / n / w * 1.04); } } };
 
@@ -76,7 +78,8 @@
     for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
       const i = I(x, z); if (M.reg[i] < 0) continue; const vis = M.vis[i], pass = vis >= 100, rg = REG[M.reg[i]], f = M.floor[i], c = M.ceil[i], fm = f < -0.5 ? 'conc' : pass && f > 0.5 ? 'metal' : rg.floor, cm = pass ? 'metal' : rg.ceil, sf = G.T[fm].size, sc = G.T[cm].size, tf = pass ? [0.3, 0.31, 0.3] : rg.tint;
       face(vis, fm, [x, f, z + 1, x + 1, f, z + 1, x + 1, f, z, x, f, z], [0, 1, 0], [x / sf, -(z + 1) / sf, (x + 1) / sf, -(z + 1) / sf, (x + 1) / sf, -z / sf, x / sf, -z / sf], fm === 'metal' ? [0.3, 0.31, 0.3] : rg.tint);
-      face(vis, cm, [x, c, z, x + 1, c, z, x + 1, c, z + 1, x, c, z + 1], [0, -1, 0], [x / sc, z / sc, (x + 1) / sc, z / sc, (x + 1) / sc, (z + 1) / sc, x / sc, (z + 1) / sc], cm === 'metal' ? [0.3, 0.31, 0.3] : tf);
+      const teto = (a, b, d, e) => { if (d - a > 1e-3 && e - b > 1e-3) face(vis, cm, [a, c, b, d, c, b, d, c, e, a, c, e], [0, -1, 0], [a / sc, b / sc, d / sc, b / sc, d / sc, e / sc, a / sc, e / sc], cm === 'metal' ? [0.3, 0.31, 0.3] : tf); };
+      const ho = HOLES[rg.name]; if (!ho || ho[0] >= x + 1 || ho[1] <= x || ho[2] >= z + 1 || ho[3] <= z) teto(x, z, x + 1, z + 1); else { const a = Math.max(x, ho[0]), d = Math.min(x + 1, ho[1]), b = Math.max(z, ho[2]), e = Math.min(z + 1, ho[3]); teto(x, z, a, z + 1); teto(d, z, x + 1, z + 1); teto(a, z, d, b); teto(a, e, d, z + 1); } // teto dos elevadores tem um buraco de verdade
       for (const [dx, dz, ax] of [[-1, 0, '+x'], [1, 0, '-x'], [0, -1, '+z'], [0, 1, '-z']]) {
         const X = x + dx, Z = z + dz, rq = pass ? { ...rg, wall: 'metal', tint: [0.3, 0.31, 0.3] } : rg; if (!M.open(X, Z)) { wallQ(vis, x, z, ax, f, c, rq); continue; } const j = I(X, Z); if (M.floor[j] > f) wallQ(vis, x, z, ax, f, M.floor[j], rq); if (M.ceil[j] < c) wallQ(vis, x, z, ax, M.ceil[j], c, rq);
       }
@@ -86,8 +89,8 @@
   // ---------- luminárias ----------
   // st: on | flick | dead ; k: tube | emerg | glow (sem objeto) ; pw: acende quando a energia volta
   const lamp = (x, z, o = {}) => { const y = o.y ?? M.cellCeil(x, z) - 0.12, L = { x, y, z, c: o.c || [0.78, 1, 0.86], i: o.i ?? 2.4, r: o.r || 8.5, st: o.st || 'on', k: o.k || 'tube', pw: o.pw ?? true, dirX: o.dirX, vis: visAt(x, z), lvl: 1 }; Wd.lamps.push(L); return L; };
-  const lampGeo = () => {
-    for (const L of Wd.lamps) {
+  const lampGeo = (from = 0) => {
+    for (const L of Wd.lamps.slice(from)) {
       if (L.k === 'glow') continue; const bright = L.c.map(c => c * 4.2), off = [0.10, 0.105, 0.10];
       if (L.k === 'tube') {
         const K = new Kit(L.x, L.y, L.z, L.dirX ? 0 : PI / 2, L.vis), tilt = L.st === 'on' ? 0 : r.chance(0.4) ? r.r(0.12, 0.42) : 0; const dy = tilt ? -0.62 * Math.sin(tilt) : 0;
@@ -103,7 +106,7 @@
   /* assa a grade de luz: por lâmpada, com oclusão por raio na planta. A = sem energia; B = energia ligada */
   const bake = () => {
     const S = 4, w = W * S, h = H * S, n = w * h, A = new Float32Array(n * 3), B = new Float32Array(n * 3), D = new Float32Array(n * 3), op = (x, z) => M.open(Math.floor(x), Math.floor(z));
-    const clear = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), k = Math.ceil(L / 0.4); for (let i = 1; i < k; i++) { const t = i / k; const X = Math.floor(x0 + (x1 - x0) * t), Z = Math.floor(z0 + (z1 - z0) * t); if (!M.open(X, Z) || (M.doorAt[I(X, Z)] >= 0 && M.doors[M.doorAt[I(X, Z)]].open < 0.5) || M.duct[I(X, Z)]) return false; } return true; };
+    const clear = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), k = Math.ceil(L / 0.4); for (let i = 1; i < k; i++) { const t = i / k; const X = Math.floor(x0 + (x1 - x0) * t), Z = Math.floor(z0 + (z1 - z0) * t); if (!M.open(X, Z) || (M.doorAt[I(X, Z)] >= 0 && M.doors[M.doorAt[I(X, Z)]].open < 0.5) || M.duct[I(X, Z)] || (Z === 90 && M.glassAt[I(X, Z)])) return false; } return true; };
     for (const L of Wd.lamps) {
       const inA = L.st === 'on' ? 1 : L.st === 'flick' ? 0.12 : 0, inB = L.st === 'dead' ? (L.pw ? 0.5 : 0) : L.offB ? 0 : inA; if (!inA && !inB) continue;
       const r0 = L.r, hh = Math.max(L.y * 0.62, 0.8), jit = [[0.22, 0.1], [-0.2, 0.18], [0.05, -0.24]];
@@ -140,7 +143,7 @@
 
   const finalize = () => {
     const cast = new Set(['wall', 'conc', 'ceram', 'tile', 'plate', 'ceil', 'metal', 'dull', 'rust', 'gore', 'flesh', 'goo', 'tankS']);
-    for (const [k, list] of batches) { const [vis, mat] = k.split('|'); if (vis === '-1') { console.warn('peça fora do mapa', mat, list.length); continue; } if (!visGroups[vis]) { visGroups[vis] = new THREE.Group(); group.add(visGroups[vis]); } const m = new THREE.Mesh(G.merge(list), mat === 'lampPw' ? G.M.lamp : G.M[mat]); m.castShadow = cast.has(mat); m.receiveShadow = mat !== 'lamp' && mat !== 'glow' && mat !== 'screen' && mat !== 'lampPw'; m.matrixAutoUpdate = false; if (mat === 'stain') m.renderOrder = 1; if (mat === 'decal') m.renderOrder = 2; if (mat === 'sign') m.renderOrder = 3; if (mat === 'glass') m.renderOrder = 5; if (mat === 'lampPw') { m.visible = false; (Wd.pwMeshes = Wd.pwMeshes || []).push(m); } visGroups[vis].add(m); }
+    for (const [k, list] of batches) { const [vis, mat] = k.split('|'); if (vis === '-1') { console.warn('peça fora do mapa', mat, list.length); continue; } if (!visGroups[vis]) { visGroups[vis] = new THREE.Group(); group.add(visGroups[vis]); } const m = new THREE.Mesh(G.merge(list), mat === 'lampPw' ? G.M.lamp : G.M[mat]); m.castShadow = cast.has(mat); m.receiveShadow = mat !== 'lamp' && mat !== 'glow' && mat !== 'screen' && mat !== 'lampPw'; m.matrixAutoUpdate = false; if (mat === 'stain') m.renderOrder = 1; if (mat === 'decal') m.renderOrder = 2; if (mat === 'sign' || mat === 'sign2') m.renderOrder = 3; if (mat === 'glass') m.renderOrder = 5; if (mat === 'lampPw') { m.visible = false; (Wd.pwMeshes = Wd.pwMeshes || []).push(m); } visGroups[vis].add(m); }
     batches.clear(); for (const L of Wd.flick) (visGroups[L.gvis] || group).add(L.mesh);
   };
   /* junta as peças de um kit solto (objeto dinâmico) num Group */
